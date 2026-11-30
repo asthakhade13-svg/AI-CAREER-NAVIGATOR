@@ -54,6 +54,24 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 10px;
+    }
+    /* Keep brand compact so it never pushes action buttons off */
+    .portfolio-navbar-inner > div:first-child {
+      flex-shrink: 0;
+      max-width: 220px;
+    }
+    .portfolio-navbar-inner > div:first-child strong {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: block;
+    }
+    .portfolio-navbar-inner > div:first-child span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      display: block;
     }
 
     /* Hero Profile Card */
@@ -261,7 +279,7 @@
               <i class="fas fa-check-circle"></i> Verified Student Accreditation
             </span>
             <span id="heroTrackBadge" class="pill-tag" style="background:rgba(56, 189, 248, 0.2); color:#38bdf8; border:1px solid rgba(56, 189, 248, 0.4);">
-              AI / ML SPECIALIST
+              AI / ML
             </span>
             <span id="heroCohortBadge" class="pill-tag" style="background:rgba(168, 85, 247, 0.2); color:#c084fc; border:1px solid rgba(168, 85, 247, 0.4);">
               Class of 2026
@@ -511,7 +529,18 @@
       document.getElementById('heroStudentName').textContent = prof.name || 'Student';
       document.getElementById('heroHeadline').textContent = prof.headline || `Aspiring Engineer · B.Tech @ ${prof.college || 'OIST'}`;
       document.getElementById('heroBio').textContent = prof.bio || 'Computer Science student with strong problem-solving and software engineering skills.';
-      document.getElementById('heroTrackBadge').textContent = (prof.careerTrack || 'AI/ML') + ' SPECIALIST';
+      // Track badge: use backend value as-is, then localStorage career name, then hide
+      const trackRaw = prof.careerTrack || prof.career
+        || localStorage.getItem('selected_career_name')
+        || localStorage.getItem('selected_career')
+        || '';
+      const heroTrackBadge = document.getElementById('heroTrackBadge');
+      if (trackRaw) {
+        heroTrackBadge.textContent = trackRaw;
+        heroTrackBadge.style.display = '';
+      } else {
+        heroTrackBadge.style.display = 'none';
+      }
       document.getElementById('heroCohortBadge').textContent = (prof.year || '1st Year') + ' · ' + (prof.branch || 'CSE');
 
       const avatarEl = document.getElementById('heroAvatar');
@@ -713,7 +742,7 @@
           college: user?.collegeName || user?.college || '',
           branch: user?.branch || 'Computer Science & Engineering',
           year: user?.currentYear || user?.year || '1st Year',
-          careerTrack: 'AIML',
+          careerTrack: localStorage.getItem('selected_career_name') || localStorage.getItem('selected_career') || '',
           headline: 'Aspiring Engineer · Computer Science',
           bio: 'Passionate student focused on mastering computer science fundamentals, hands-on capstone projects, and continuous learning.',
           githubUrl: 'https://github.com',
