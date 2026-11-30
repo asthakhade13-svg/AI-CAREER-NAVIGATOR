@@ -1424,6 +1424,17 @@ requireAuth();
     document.getElementById('opFill').style.width =
       pct + '%';
 
+    // Persist roadmap completion state for dashboard certificate lock
+    try {
+      localStorage.setItem('roadmap_completion_' + pathKey, String(pct));
+      localStorage.setItem('roadmap_completion_pct', String(pct));
+      if (pct >= 100) {
+        localStorage.setItem('roadmap_unlocked_' + pathKey, 'true');
+      } else {
+        localStorage.removeItem('roadmap_unlocked_' + pathKey);
+      }
+    } catch(e) {}
+
     // 100% Roadmap Completion Banner
     const compBanner = document.getElementById('roadmapCompletionBanner');
     if (compBanner) {
