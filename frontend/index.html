@@ -7,6 +7,11 @@
 <meta http-equiv="Pragma" content="no-cache"/>
 <meta http-equiv="Expires" content="0"/>
 <title>AI Career Navigator — Start Your Journey</title>
+<script>
+  if (!localStorage.getItem('jwt_token')) {
+    window.location.replace('login.html');
+  }
+</script>
 <meta name="description" content="Discover your ideal tech career path through smart adaptive assessments. AI-powered guidance built for B.Tech CS students."/>
 <link rel="manifest" href="manifest.json"/>
 <meta name="theme-color" content="#4f46e5"/>
@@ -1652,19 +1657,13 @@ async function pingBackend(){
 
 window.addEventListener('load', () => {
   // ── Auth Guard ────────────────────────────────────────────────────────────
-  // New users MUST log in first. If no session token exists, send to login.html
-  // Allow public landing view only without ?start=1 (so the hero page is visible)
+  // Users MUST log in before accessing the assessment landing page.
+  if (!localStorage.getItem('jwt_token')) {
+    window.location.replace('login.html');
+    return;
+  }
   const urlParams = new URLSearchParams(window.location.search);
   const needsStart = urlParams.get('start') === '1' || urlParams.get('autostart') === 'true';
-  if (needsStart) {
-    // Only block the assessment itself behind auth — not the landing page
-    const token = localStorage.getItem('jwt_token');
-    const isLoggedIn = !!token;
-    if (!isLoggedIn) {
-      window.location.replace('login.html');
-      return;
-    }
-  }
   // ── End Auth Guard ────────────────────────────────────────────────────────
 
   animateHeroText();
@@ -1953,6 +1952,10 @@ const FALLBACK_QUESTIONNAIRE = [
 ];
 
 async function startQuestionnaire(retryCount = 0){
+  if (!localStorage.getItem('jwt_token')) {
+    window.location.replace('login.html');
+    return;
+  }
   document.getElementById('start-error-banner').style.display='none';
   showLoading('LAUNCHING ASSESSMENT…');
   
