@@ -1651,13 +1651,28 @@ async function pingBackend(){
 }
 
 window.addEventListener('load', () => {
+  // ── Auth Guard ────────────────────────────────────────────────────────────
+  // New users MUST log in first. If no session token exists, send to login.html
+  // Allow public landing view only without ?start=1 (so the hero page is visible)
+  const urlParams = new URLSearchParams(window.location.search);
+  const needsStart = urlParams.get('start') === '1' || urlParams.get('autostart') === 'true';
+  if (needsStart) {
+    // Only block the assessment itself behind auth — not the landing page
+    const token = localStorage.getItem('jwt_token');
+    const isLoggedIn = !!token;
+    if (!isLoggedIn) {
+      window.location.replace('login.html');
+      return;
+    }
+  }
+  // ── End Auth Guard ────────────────────────────────────────────────────────
+
   animateHeroText();
   setTimeout(startIdleFloat, 1800);
   setTimeout(pingBackend, 800);
 
   // Auto-launch assessment if redirected from registration or login
-  const urlParams = new URLSearchParams(window.location.search);
-  if (urlParams.get('start') === '1' || urlParams.get('autostart') === 'true') {
+  if (needsStart) {
     // If user has already completed the ML assessment, show choice modal instead
     const hasCareer = localStorage.getItem('selected_career');
     const hasRecs   = localStorage.getItem('career_recommendations');

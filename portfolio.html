@@ -529,14 +529,30 @@
       document.getElementById('heroStudentName').textContent = prof.name || 'Student';
       document.getElementById('heroHeadline').textContent = prof.headline || `Aspiring Engineer · B.Tech @ ${prof.college || 'OIST'}`;
       document.getElementById('heroBio').textContent = prof.bio || 'Computer Science student with strong problem-solving and software engineering skills.';
-      // Track badge: use backend value as-is, then localStorage career name, then hide
-      const trackRaw = prof.careerTrack || prof.career
+      // Track badge: map short codes → human names, then fall back to localStorage
+      const TRACK_NAMES = {
+        'AIML': 'AI / Machine Learning',
+        'aiml': 'AI / Machine Learning',
+        'AI/ML': 'AI / Machine Learning',
+        'WEBDEV': 'Full Stack Web Development',
+        'webdev': 'Full Stack Web Development',
+        'DATASCIENCE': 'Data Science',
+        'datascience': 'Data Science',
+        'CYBERSEC': 'Cybersecurity',
+        'cybersec': 'Cybersecurity',
+        'CLOUD': 'Cloud Computing',
+        'cloud': 'Cloud Computing',
+        'DEVOPS': 'DevOps Engineering',
+        'devops': 'DevOps Engineering',
+      };
+      const rawTrack = prof.careerTrack || prof.career
         || localStorage.getItem('selected_career_name')
         || localStorage.getItem('selected_career')
         || '';
+      const trackDisplay = TRACK_NAMES[rawTrack] || rawTrack;
       const heroTrackBadge = document.getElementById('heroTrackBadge');
-      if (trackRaw) {
-        heroTrackBadge.textContent = trackRaw;
+      if (trackDisplay) {
+        heroTrackBadge.textContent = trackDisplay;
         heroTrackBadge.style.display = '';
       } else {
         heroTrackBadge.style.display = 'none';
@@ -742,7 +758,7 @@
           college: user?.collegeName || user?.college || '',
           branch: user?.branch || 'Computer Science & Engineering',
           year: user?.currentYear || user?.year || '1st Year',
-          careerTrack: localStorage.getItem('selected_career_name') || localStorage.getItem('selected_career') || '',
+          careerTrack: localStorage.getItem('selected_career_name') || localStorage.getItem('selected_career') || 'AIML',
           headline: 'Aspiring Engineer · Computer Science',
           bio: 'Passionate student focused on mastering computer science fundamentals, hands-on capstone projects, and continuous learning.',
           githubUrl: 'https://github.com',
