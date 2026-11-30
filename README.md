@@ -129,6 +129,8 @@
 ---
 
 ### 7. 🛡️ Recruiter Verification & Official LinkedIn Certification (`verify.html`)
+* **Roadmap-Gated Certificate Unlock**:
+  * The Specialization Certificate on `dashboard.html` stays **locked** until the student completes **100% of their active roadmap** (`roadmap.html`). Clicking while locked opens a progress modal with a live completion bar and a direct link to continue the roadmap.
 * **Dual Verification Modes**:
   * **Lookup by Certificate ID**: Direct verification against the immutable ledger returning student identity, track title, skills mastered, and metadata verification hash.
   * **Document Tamper Detection via File Upload**: Upload the exported certificate file (PNG, JPG, or PDF). The client pre-computes the SHA-256 hash via Web Cryptography API (`crypto.subtle`), and the backend verifies the byte-level payload against the registered fingerprint.
