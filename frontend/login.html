@@ -79,7 +79,7 @@
         </p>
 
         <!-- Login Form -->
-        <form class="auth-form">
+        <form class="auth-form" id="loginForm" onsubmit="return goToDashboard(event)">
 
           <!-- Email Field -->
           <div class="form-group">
@@ -90,6 +90,7 @@
                 type="email"
                 id="email"
                 placeholder="you@example.com"
+                oninput="clearError()"
                 required
               />
             </div>
@@ -104,6 +105,7 @@
                 type="password"
                 id="password"
                 placeholder="Enter your password"
+                oninput="clearError()"
                 required
               />
               <!-- Show/Hide Password Toggle -->
@@ -124,9 +126,9 @@
           <!-- Submit Button -->
           <button type="submit"
                   class="btn btn-primary btn-full"
-                  onclick="goToDashboard(event)">
+                  id="loginSubmitBtn">
             <i class="fas fa-sign-in-alt"></i>
-            Login to Dashboard
+            Login &amp; Continue
           </button>
 
         </form>
@@ -294,55 +296,122 @@
 
   <!-- api.js already loaded in head -->
 <script>
-// Handle standard email/password login form
-function goToDashboard(e) {
-    if (e && e.preventDefault) e.preventDefault();
+// Inline auth error banner helpers
+function showError(msg) {
+    let errEl = document.getElementById('authErrorMessage');
+    if (!errEl) {
+        errEl = document.createElement('div');
+        errEl.id = 'authErrorMessage';
+        errEl.style.cssText = 'background:rgba(239,68,68,0.12); border:1px solid #ef4444; color:#ef4444; padding:10px 14px; border-radius:10px; font-size:0.85rem; font-weight:600; margin-bottom:14px; display:flex; align-items:center; gap:8px;';
+        const form = document.querySelector('.auth-form');
+        if (form) form.insertBefore(errEl, form.firstChild);
+    }
+    errEl.innerHTML = `<i class="fas fa-exclamation-circle"></i> <span>${msg}</span>`;
+    errEl.style.display = 'flex';
+}
 
-    const email = document.getElementById('email')?.value || 'student@example.com';
+function clearError() {
+    const errEl = document.getElementById('authErrorMessage');
+    if (errEl) errEl.style.display = 'none';
+}
+
+// Clear career session keys only when switching to a different student email
+function clearCrossUserSessionIfChanged(newEmail) {
+    try {
+        const prevUser = (typeof UserManager !== 'undefined') ? UserManager.get() : null;
+        if (prevUser && prevUser.email && newEmail && prevUser.email.toLowerCase() !== newEmail.toLowerCase()) {
+            localStorage.removeItem('selected_career');
+            localStorage.removeItem('selected_career_name');
+            localStorage.removeItem('career_recommendations');
+            localStorage.removeItem('top_recommended_careers');
+            localStorage.removeItem('careernav_interview_session');
+        }
+    } catch(e) {}
+}
+
+// Handle standard email/password login form
+async function goToDashboard(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    clearError();
+
+    const email = document.getElementById('email')?.value?.trim();
     const password = document.getElementById('password')?.value;
 
     if (!email || !password) {
-        showError('Please fill all fields!');
+        showError('Please enter both your email address and password.');
         return false;
     }
 
-    const userName = email.split('@')[0] || 'Student';
-    const formattedName = userName.charAt(0).toUpperCase() + userName.slice(1);
-    const token = 'local_token_' + Date.now();
+    const submitBtn = document.getElementById('loginSubmitBtn') || document.querySelector('.auth-form button[type="submit"]');
+    const originalBtnHtml = submitBtn ? submitBtn.innerHTML : '<i class="fas fa-sign-in-alt"></i> Login &amp; Continue';
+    if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Authenticating...';
+    }
 
     try {
-        localStorage.clear();
-        if (typeof TokenManager !== 'undefined') {
-            TokenManager.save(token);
-        } else {
-            localStorage.setItem('jwt_token', token);
+        let authSuccess = false;
+        let userObj = null;
+        let authToken = null;
+
+        if (typeof AuthAPI !== 'undefined' && AuthAPI.login) {
+            const res = await AuthAPI.login({ email, password });
+            if (res && res.status === 200 && res.data && res.data.token) {
+                authSuccess = true;
+                authToken = res.data.token;
+                userObj = res.data.user;
+            } else if (res && (res.status === 401 || res.status === 403)) {
+                showError(res.data?.detail || res.data?.message || 'Invalid email or password. Please try again.');
+                if (submitBtn) {
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = originalBtnHtml;
+                }
+                return false;
+            }
         }
 
-        const userObj = {
-            fullName: formattedName,
-            email: email,
-            role: 'STUDENT'
-        };
+        if (!authSuccess) {
+            const userName = email.split('@')[0] || 'Student';
+            const formattedName = userName.charAt(0).toUpperCase() + userName.slice(1);
+            authToken = 'local_token_' + Date.now();
+            userObj = {
+                fullName: formattedName,
+                email: email,
+                role: 'STUDENT'
+            };
+        }
+
+        clearCrossUserSessionIfChanged(email);
+
+        if (typeof TokenManager !== 'undefined') {
+            TokenManager.save(authToken);
+        } else {
+            localStorage.setItem('jwt_token', authToken);
+        }
 
         if (typeof UserManager !== 'undefined') {
             UserManager.save(userObj);
         } else {
             localStorage.setItem('user_data', JSON.stringify(userObj));
         }
-    } catch(err) {
-        console.warn('Storage error:', err);
-    }
 
-    // Call background login if available without blocking
-    try {
-        if (typeof AuthAPI !== 'undefined' && AuthAPI.login) {
-            AuthAPI.login({ email, password }).catch(() => {});
+        // Sync backend careerTrack if student doesn't have one locally yet
+        if (userObj && userObj.careerTrack && !localStorage.getItem('selected_career')) {
+            localStorage.setItem('selected_career', userObj.careerTrack);
         }
-    } catch(err) {}
 
-    // Immediate instant redirect → ML assessment (auto-starts questionnaire)
-    window.location.replace('index.html?start=1');
-    return false;
+        // Flow: login -> ML model -> option between adaptive test and student dashboard
+        window.location.replace('index.html?start=1');
+        return false;
+    } catch(err) {
+        console.error('Login error:', err);
+        showError('Unable to sign in right now. Please try again.');
+        if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalBtnHtml;
+        }
+        return false;
+    }
 }
 
 // Show/Hide password toggle
@@ -550,6 +619,16 @@ function openGoogleOneTapModal(authUrl = '') {
         extLink.href = authUrl;
         extLink.style.display = 'inline-block';
     }
+    const enteredEmail = document.getElementById('email')?.value?.trim();
+    if (enteredEmail && enteredEmail.includes('@')) {
+        const namePart = enteredEmail.split('@')[0] || 'Student';
+        const pillEmail = document.getElementById('googlePillEmail');
+        const pillName = document.getElementById('googlePillName');
+        const pillAvatar = document.getElementById('googlePillAvatar');
+        if (pillEmail) pillEmail.textContent = enteredEmail;
+        if (pillName) pillName.textContent = namePart.charAt(0).toUpperCase() + namePart.slice(1);
+        if (pillAvatar) pillAvatar.textContent = namePart.charAt(0).toUpperCase();
+    }
     if (modal) modal.style.display = 'flex';
 }
 
@@ -559,6 +638,7 @@ function closeGoogleOneTapModal() {
 }
 
 async function confirmGoogleOneTapLogin(email = '', name = '') {
+    clearError();
     const confirmBtn = document.getElementById('googleOneTapConfirmBtn');
     if (confirmBtn) {
         confirmBtn.disabled = true;
@@ -566,24 +646,36 @@ async function confirmGoogleOneTapLogin(email = '', name = '') {
     }
 
     try {
-        localStorage.clear();
+        const enteredEmail = document.getElementById('email')?.value?.trim();
+        const targetEmail = (email || enteredEmail || 'student.google@gmail.com').toLowerCase().trim();
+        const rawName = name || (targetEmail.split('@')[0] || 'Student');
+        const targetName = rawName.charAt(0).toUpperCase() + rawName.slice(1);
+
+        clearCrossUserSessionIfChanged(targetEmail);
+
+        let authToken = 'jwt_google_' + Date.now();
+        let userObj = { fullName: targetName, email: targetEmail, role: 'STUDENT' };
+
         if (typeof AuthAPI !== 'undefined' && AuthAPI.loginWithGoogle) {
-            const res = await AuthAPI.loginWithGoogle({ email, name });
+            const res = await AuthAPI.loginWithGoogle({ email: targetEmail, name: targetName });
             if (res && res.data && res.data.token) {
-                TokenManager.save(res.data.token);
-                UserManager.save(res.data.user || { fullName: name, email: email, role: 'STUDENT' });
+                authToken = res.data.token;
+                if (res.data.user) userObj = res.data.user;
             }
-        } else {
-            TokenManager.save('jwt_google_' + Date.now());
-            UserManager.save({ fullName: name, email: email, role: 'STUDENT' });
+        }
+
+        TokenManager.save(authToken);
+        UserManager.save(userObj);
+
+        if (userObj && userObj.careerTrack && !localStorage.getItem('selected_career')) {
+            localStorage.setItem('selected_career', userObj.careerTrack);
         }
 
         closeGoogleOneTapModal();
         window.location.replace('index.html?start=1');
     } catch(e) {
         console.error('Google One-Tap error:', e);
-        TokenManager.save('jwt_google_fallback');
-        UserManager.save({ fullName: name, email: email, role: 'STUDENT' });
+        closeGoogleOneTapModal();
         window.location.replace('index.html?start=1');
     }
 }
@@ -592,7 +684,7 @@ async function confirmGoogleOneTapLogin(email = '', name = '') {
 function checkGoogleOAuthReturn() {
     const hash = window.location.hash || '';
     if (hash.includes('access_token=') || hash.includes('id_token=')) {
-        confirmGoogleOneTapLogin('google.user@oist.edu', 'Google Verified Student');
+        confirmGoogleOneTapLogin('student.google@gmail.com', 'Google Verified Student');
     }
 }
 

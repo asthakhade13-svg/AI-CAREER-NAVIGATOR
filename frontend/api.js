@@ -179,10 +179,10 @@ const AuthAPI = {
             fullName: userData.fullName || userData.full_name || 'Student User',
             email: userData.email || 'student@example.com',
             role: 'STUDENT',
-            college: userData.college || userData.collegeName || 'OIST',
-            branch: userData.branch || 'CSE',
+            college: userData.college || userData.collegeName || '',
+            branch: userData.branch || 'Computer Science',
             year: userData.year || userData.currentYear || '1st Year',
-            careerTrack: userData.career_track || 'aiml'
+            careerTrack: userData.career_track || ''
         };
         TokenManager.save(token);
         UserManager.save(userObj);
@@ -208,12 +208,16 @@ const AuthAPI = {
                 TokenManager.set(res.data.token);
                 UserManager.set(res.data.user);
                 return res;
+            } else if (res.status === 401 || res.status === 403 || res.status === 400) {
+                return res;
             }
         } catch(e) {}
 
         try {
             const sRes = await apiCall('/auth/login', 'POST', credentials);
-            if (sRes.status === 200 && sRes.data && sRes.data.success) {
+            if ((sRes.status === 200 || sRes.status === 201) && sRes.data && sRes.data.success) {
+                return sRes;
+            } else if (sRes.status === 401 || sRes.status === 403) {
                 return sRes;
             }
         } catch(e) {}
@@ -225,10 +229,10 @@ const AuthAPI = {
             fullName: formattedName,
             email: credentials.email || 'student@example.com',
             role: 'STUDENT',
-            college: 'OIST Bhopal',
+            college: '',
             year: '1st Year',
-            branch: 'CSE',
-            careerTrack: 'aiml'
+            branch: 'Computer Science',
+            careerTrack: ''
         };
         TokenManager.save(token);
         UserManager.save(userObj);
@@ -330,10 +334,10 @@ const AuthAPI = {
             id: 'usr_google_001',
             fullName: googleData.name || 'Google Student',
             email: googleData.email || 'student.google@gmail.com',
-            college: 'OIST Bhopal',
+            college: '',
             year: '1st Year',
-            branch: 'CSE',
-            careerTrack: 'aiml'
+            branch: 'Computer Science',
+            careerTrack: ''
         };
         TokenManager.set('jwt_mock_google_token');
         UserManager.set(mockUser);

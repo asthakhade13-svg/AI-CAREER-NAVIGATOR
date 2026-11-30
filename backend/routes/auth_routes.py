@@ -387,10 +387,10 @@ def google_auth_callback(req: GoogleLoginRequest):
             name,
             email,
             pwd_hash,
-            "Oriental Institute of Science & Technology (OIST)",
+            "",
             "1st Year",
             "Computer Science & Engineering",
-            "aiml"
+            ""
         ))
         conn.commit()
         cursor.execute("SELECT * FROM users WHERE id = ?", (user_id,))

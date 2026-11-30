@@ -258,17 +258,35 @@
 
 <!-- <script src="api.js"></script> -->
 <script>
+function showError(msg) {
+    let errEl = document.getElementById('authErrorMessage');
+    if (!errEl) {
+        errEl = document.createElement('div');
+        errEl.id = 'authErrorMessage';
+        errEl.style.cssText = 'background:rgba(239,68,68,0.12); border:1px solid #ef4444; color:#ef4444; padding:10px 14px; border-radius:10px; font-size:0.85rem; font-weight:600; margin-bottom:14px; display:flex; align-items:center; gap:8px;';
+        const form = document.querySelector('.auth-form');
+        if (form) form.insertBefore(errEl, form.firstChild);
+    }
+    errEl.innerHTML = `<i class="fas fa-exclamation-circle"></i> <span>${msg}</span>`;
+    errEl.style.display = 'flex';
+}
+
 // Handle registration
-function goToDashboard(e) {
+async function goToDashboard(e) {
     if (e && e.preventDefault) e.preventDefault();
 
-    const fullName = document.getElementById('fullname')?.value || 'Student User';
-    const email = document.getElementById('email')?.value || 'student@example.com';
+    const fullName = document.getElementById('fullname')?.value?.trim() || 'Student User';
+    const email = document.getElementById('email')?.value?.trim();
     const password = document.getElementById('password')?.value;
     const confirm = document.getElementById('confirm')?.value;
-    const collegeName = document.getElementById('college')?.value || 'Engineering College';
-    const branch = document.getElementById('branch')?.value || 'CSE';
+    const collegeName = document.getElementById('college')?.value?.trim() || '';
+    const branch = document.getElementById('branch')?.value || 'Computer Science';
     const currentYear = document.getElementById('year')?.value || '1st Year';
+
+    if (!email || !password) {
+        showError('Please enter your email and password.');
+        return false;
+    }
 
     // Validate passwords match if entered
     if (password && confirm && password !== confirm) {
@@ -281,24 +299,43 @@ function goToDashboard(e) {
         return false;
     }
 
-    const dummyToken = 'jwt_token_' + Date.now();
+    // Remove previous user's assessment data on fresh registration
+    localStorage.removeItem('selected_career');
+    localStorage.removeItem('selected_career_name');
+    localStorage.removeItem('career_recommendations');
+    localStorage.removeItem('top_recommended_careers');
+    localStorage.removeItem('careernav_interview_session');
+
+    let token = 'jwt_token_' + Date.now();
+    let userObj = {
+        fullName: fullName,
+        email: email,
+        role: 'STUDENT',
+        collegeName: collegeName,
+        branch: branch,
+        currentYear: currentYear
+    };
+
     try {
-        localStorage.clear();
-        if (typeof TokenManager !== 'undefined') {
-            TokenManager.save(dummyToken);
-        } else {
-            localStorage.setItem('jwt_token', dummyToken);
+        if (typeof AuthAPI !== 'undefined' && AuthAPI.register) {
+            const res = await AuthAPI.register({ fullName, email, password, collegeName, branch, currentYear });
+            if (res && res.status === 409) {
+                showError('An account with this email already exists. Please sign in.');
+                return false;
+            }
+            if (res && res.data && res.data.token) {
+                token = res.data.token;
+                if (res.data.user) userObj = res.data.user;
+            }
         }
+    } catch(err) {}
 
-        const userObj = {
-            fullName: fullName,
-            email: email,
-            role: 'STUDENT',
-            collegeName: collegeName,
-            branch: branch,
-            currentYear: currentYear
-        };
-
+    try {
+        if (typeof TokenManager !== 'undefined') {
+            TokenManager.save(token);
+        } else {
+            localStorage.setItem('jwt_token', token);
+        }
         if (typeof UserManager !== 'undefined') {
             UserManager.save(userObj);
         } else {
@@ -308,15 +345,8 @@ function goToDashboard(e) {
         console.warn('Storage error:', err);
     }
 
-    // Fire background register call if available without blocking
-    try {
-        if (typeof AuthAPI !== 'undefined' && AuthAPI.register) {
-            AuthAPI.register({ fullName, email, password: password || '123456', collegeName, branch, currentYear }).catch(() => {});
-        }
-    } catch(err) {}
-
-    // Immediate instant redirect to AI assessment and journey screen
-    window.location.replace('index.html?start=1#journey');
+    // Immediate instant redirect to ML assessment (start=1)
+    window.location.replace('index.html?start=1');
     return false;
 }
 
