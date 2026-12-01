@@ -401,7 +401,7 @@ async function goToDashboard(e) {
         }
 
         // Flow: login -> ML model -> option between adaptive test and student dashboard
-        window.location.replace('index.html?start=1');
+        window.location.replace('index.html');
         return false;
     } catch(err) {
         console.error('Login error:', err);
@@ -565,7 +565,7 @@ async function handleResetPassword(e) {
 
         setTimeout(() => {
             closeForgotModal();
-            window.location.replace('index.html?start=1');
+            window.location.replace('index.html');
         }, 1400);
 
     } catch(err) {
@@ -672,11 +672,11 @@ async function confirmGoogleOneTapLogin(email = '', name = '') {
         }
 
         closeGoogleOneTapModal();
-        window.location.replace('index.html?start=1');
+        window.location.replace('index.html');
     } catch(e) {
         console.error('Google One-Tap error:', e);
         closeGoogleOneTapModal();
-        window.location.replace('index.html?start=1');
+        window.location.replace('index.html');
     }
 }
 

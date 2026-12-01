@@ -346,7 +346,7 @@ async function goToDashboard(e) {
     }
 
     // Immediate instant redirect to ML assessment (start=1)
-    window.location.replace('index.html?start=1');
+    window.location.replace('index.html');
     return false;
 }
 
@@ -421,7 +421,7 @@ async function continueWithGoogle() {
         UserManager.save({ fullName: '', email: '', role: 'STUDENT' });
     }
 
-    window.location.replace('index.html?start=1');
+    window.location.replace('index.html');
 }
 
 // Pre-warm the cloud Render server in the background
