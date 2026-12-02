@@ -330,12 +330,9 @@ async function goToDashboard(e) {
         }
     } catch(err) {}
 
+    // New user must log in after creating their account
     try {
-        if (typeof TokenManager !== 'undefined') {
-            TokenManager.save(token);
-        } else {
-            localStorage.setItem('jwt_token', token);
-        }
+        localStorage.removeItem('jwt_token');
         if (typeof UserManager !== 'undefined') {
             UserManager.save(userObj);
         } else {
@@ -345,8 +342,7 @@ async function goToDashboard(e) {
         console.warn('Storage error:', err);
     }
 
-    // Immediate instant redirect to ML assessment (start=1)
-    window.location.replace('index.html');
+    window.location.replace('login.html?registered=1&email=' + encodeURIComponent(email));
     return false;
 }
 

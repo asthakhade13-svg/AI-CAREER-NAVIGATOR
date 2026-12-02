@@ -690,6 +690,22 @@ function checkGoogleOAuthReturn() {
 
 document.addEventListener('DOMContentLoaded', () => {
     checkGoogleOAuthReturn();
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('registered') === '1') {
+        const regEmail = params.get('email');
+        if (regEmail) {
+            const emailInput = document.getElementById('email');
+            if (emailInput) emailInput.value = regEmail;
+        }
+        const form = document.getElementById('loginForm');
+        if (form) {
+            const banner = document.createElement('div');
+            banner.style.cssText = 'background:#ecfdf5;border:1px solid #10b981;color:#065f46;padding:12px 14px;border-radius:10px;font-size:0.86rem;font-weight:600;margin-bottom:16px;';
+            banner.textContent = 'Account created successfully! Please sign in with your credentials.';
+            form.parentNode.insertBefore(banner, form);
+        }
+    }
 });
 </script>
 
