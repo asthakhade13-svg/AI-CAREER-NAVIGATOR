@@ -995,6 +995,17 @@ def run_tests():
     # 45. Public Student Showcase & Recruiter Portfolio (portfolio.html & /api/v1/portfolio/{id})
     total_tests += 1
 
+    # Ensure test_student_01 has a reviewed capstone in SQLite
+    client.post("/api/v1/projects/review-feedback", json={
+        "student_id": "test_student_01",
+        "project_id": "capstone_portfolio_platform",
+        "reviewer_name": "Senior Industry Mentor",
+        "reviewer_role": "Full Stack Technical Reviewer",
+        "code_quality_grade": "A - Modular & Production Ready",
+        "feedback_notes": "Clean modular API and solid test coverage.",
+        "suggestions": "Add Docker Compose for local staging."
+    })
+
     # 45.1 Portfolio Bundle Data Retrieval
     res_port = client.get("/api/v1/portfolio/test_student_01")
     assert res_port.status_code == 200, f"Portfolio fetch failed: {res_port.text}"

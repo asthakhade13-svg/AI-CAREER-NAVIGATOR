@@ -323,6 +323,10 @@ async function goToDashboard(e) {
                 showError('An account with this email already exists. Please sign in.');
                 return false;
             }
+            if (res && res.status >= 400 && res.status < 500) {
+                showError((res.data && (res.data.detail || res.data.message)) || 'Registration failed. Please check your details.');
+                return false;
+            }
             if (res && res.data && res.data.token) {
                 token = res.data.token;
                 if (res.data.user) userObj = res.data.user;

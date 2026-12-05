@@ -1107,7 +1107,7 @@ def get_calendar_activity(student_id: str):
 
 # ── 7. College & Branch Student Leaderboard ──────────────────────────────────
 @router.get("/leaderboard")
-def get_leaderboard(college: str = "OIST", branch: str = "CSE"):
+def get_leaderboard(college: str = "OIST", branch: str = "CSE", student_id: str = ""):
     """
     Returns top peer rankings calculated dynamically from registered SQLite users and study logs,
     supplemented with realistic active peers for community benchmarking.
@@ -1119,6 +1119,7 @@ def get_leaderboard(college: str = "OIST", branch: str = "CSE"):
     cursor.execute("""
     SELECT 
         u.id, 
+        u.email,
         u.full_name, 
         u.college, 
         u.branch, 
@@ -1149,7 +1150,7 @@ def get_leaderboard(college: str = "OIST", branch: str = "CSE"):
             "hours": total_h,
             "score": int(u["top_score"] or 0),
             "track": (u["career_track"] or "aiml").upper() + " Specialist",
-            "isUser": student_id in (name, u.get("email", ""), u.get("id", ""))
+            "isUser": bool(student_id and student_id in (name, u["email"] or "", str(u["id"] or "")))
         })
 
     # Benchmark community peers
