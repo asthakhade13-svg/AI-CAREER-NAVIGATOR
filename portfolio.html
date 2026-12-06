@@ -498,6 +498,14 @@
       return user.email || user.id || 'user_001';
     }
 
+    function isOwnPortfolio() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const paramId = urlParams.get('studentId') || urlParams.get('id');
+      if (!paramId) return true;
+      const user = (typeof UserManager !== 'undefined' ? UserManager.get() : null) || {};
+      return paramId === user.email || paramId === user.id;
+    }
+
     async function loadPortfolio() {
       currentStudentId = getStudentIdFromUrl();
 
@@ -518,6 +526,15 @@
         portfolioData = getFallbackPortfolio();
       }
 
+      // If viewing own portfolio and localStorage has a newer chosen career, keep backend in sync
+      if (isOwnPortfolio()) {
+        const chosenKey = localStorage.getItem('selected_career');
+        const profTrack = (portfolioData.profile && portfolioData.profile.careerTrack || '').toLowerCase();
+        if (chosenKey && chosenKey.toLowerCase() !== profTrack && typeof DashboardAPI !== 'undefined' && DashboardAPI.switchTrack) {
+          DashboardAPI.switchTrack(currentStudentId, chosenKey).catch(() => {});
+        }
+      }
+
       renderPortfolioUI(portfolioData);
     }
 
@@ -525,31 +542,58 @@
       const prof = data.profile || {};
       const stats = data.stats || {};
 
-      // 1. Hero details
-      document.getElementById('heroStudentName').textContent = prof.name || 'Student';
-      document.getElementById('heroHeadline').textContent = prof.headline || `Aspiring Engineer · B.Tech @ ${prof.college || 'OIST'}`;
-      document.getElementById('heroBio').textContent = prof.bio || 'Computer Science student with strong problem-solving and software engineering skills.';
-      // Track badge: map short codes → human names, then fall back to localStorage
+      // Track badge: map short codes -> human names
       const TRACK_NAMES = {
         'AIML': 'AI / Machine Learning',
         'aiml': 'AI / Machine Learning',
         'AI/ML': 'AI / Machine Learning',
+        'ai_ml': 'AI / Machine Learning',
         'WEBDEV': 'Full Stack Web Development',
         'webdev': 'Full Stack Web Development',
+        'web_dev': 'Full Stack Web Development',
+        'FULLSTACK': 'Full Stack Development',
+        'fullstack': 'Full Stack Development',
         'DATASCIENCE': 'Data Science',
         'datascience': 'Data Science',
+        'data_science': 'Data Science',
+        'data': 'Data Science',
         'CYBERSEC': 'Cybersecurity',
         'cybersec': 'Cybersecurity',
+        'cybersecurity': 'Cybersecurity',
+        'cyber': 'Cybersecurity',
         'CLOUD': 'Cloud Computing',
         'cloud': 'Cloud Computing',
         'DEVOPS': 'DevOps Engineering',
         'devops': 'DevOps Engineering',
+        'UIUX': 'UI/UX Design',
+        'uiux': 'UI/UX Design',
+        'MOBILE': 'Mobile App Development',
+        'mobile': 'Mobile App Development',
+        'BLOCKCHAIN': 'Blockchain',
+        'blockchain': 'Blockchain',
+        'GAMEDEV': 'Game Development',
+        'gamedev': 'Game Development',
+        'SWE': 'Software Engineering',
+        'swe': 'Software Engineering',
       };
-      const rawTrack = prof.careerTrack || prof.career
-        || localStorage.getItem('selected_career_name')
-        || localStorage.getItem('selected_career')
-        || '';
-      const trackDisplay = TRACK_NAMES[rawTrack] || rawTrack;
+
+      // For the logged-in user's own portfolio, always prioritize their chosen career from localStorage
+      const chosenName = isOwnPortfolio() ? (localStorage.getItem('selected_career_name') || localStorage.getItem('selected_career') || '') : '';
+      const rawTrack = chosenName || prof.careerTrack || prof.career || '';
+      const trackDisplay = TRACK_NAMES[rawTrack] || TRACK_NAMES[rawTrack.toLowerCase()] || rawTrack;
+
+      // 1. Hero details
+      document.getElementById('heroStudentName').textContent = prof.name || 'Student';
+      let headlineText = prof.headline || `Aspiring ${trackDisplay || 'Software'} Engineer · B.Tech @ ${prof.college || 'OIST'}`;
+      let bioText = prof.bio || `Computer Science student specializing in ${trackDisplay || 'software engineering'} with strong problem-solving skills.`;
+      if (trackDisplay && chosenName) {
+        // Replace stale auto-generated AIML placeholder when user chose another track
+        headlineText = headlineText.replace(/Aspiring\s+AIML\s+Engineer/i, `Aspiring ${trackDisplay} Specialist`);
+        bioText = bioText.replace(/specializing in\s+AIML\b/i, `specializing in ${trackDisplay}`);
+      }
+      document.getElementById('heroHeadline').textContent = headlineText;
+      document.getElementById('heroBio').textContent = bioText;
+
       const heroTrackBadge = document.getElementById('heroTrackBadge');
       if (trackDisplay) {
         heroTrackBadge.textContent = trackDisplay;

@@ -2177,6 +2177,13 @@ async function submitQuestionnaire(){
         else if (lower.includes('mobile') || lower.includes('android') || lower.includes('ios') || lower.includes('flutter')) pathKey = 'mobile';
         localStorage.setItem('selected_career', pathKey);
         localStorage.setItem('selected_career_name', topDomain);
+        const sid = localStorage.getItem('user_id') || (JSON.parse(localStorage.getItem('user_data') || '{}').email) || '';
+        if (sid) {
+          fetch(`${BASE}/api/v1/dashboard/switch-track`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ student_id: sid, track_key: pathKey }), keepalive: true
+          }).catch(() => {});
+        }
       }
     } catch(e) {
       console.warn('localStorage save warning:', e);
@@ -2526,6 +2533,13 @@ function openCareerRoadmap(fieldName) {
   else if (lower.includes('mobile') || lower.includes('android') || lower.includes('ios') || lower.includes('flutter')) key = 'mobile';
   localStorage.setItem('selected_career', key);
   localStorage.setItem('selected_career_name', fieldName);
+  const sid = localStorage.getItem('user_id') || (JSON.parse(localStorage.getItem('user_data') || '{}').email) || '';
+  if (sid) {
+    fetch(`${BASE}/api/v1/dashboard/switch-track`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ student_id: sid, track_key: key }), keepalive: true
+    }).catch(() => {});
+  }
   window.location.href = `roadmap.html?career=${key}`;
 }
 

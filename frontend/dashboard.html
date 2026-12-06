@@ -3240,6 +3240,13 @@ function selectCareerAndOpenRoadmap(careerName) {
 
     localStorage.setItem('selected_career_name', careerName);
 
+    try {
+        if (typeof DashboardAPI !== 'undefined' && DashboardAPI.switchTrack) {
+            const studentId = localStorage.getItem('user_id') || (typeof UserManager !== 'undefined' && UserManager.get() && (UserManager.get().id || UserManager.get().email)) || 'student';
+            DashboardAPI.switchTrack(studentId, pathKey).catch(() => {});
+        }
+    } catch(e){}
+
     window.location.href = `roadmap.html?career=${pathKey}`;
 
 }
