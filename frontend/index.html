@@ -1664,6 +1664,15 @@ window.addEventListener('load', () => {
   }
   const urlParams = new URLSearchParams(window.location.search);
   const needsStart = urlParams.get('start') === '1' || urlParams.get('autostart') === 'true';
+  // Assessment is only for new users; existing users redirect to dashboard
+  const userEmail = ((JSON.parse(localStorage.getItem('user_data') || '{}').email) || '').toLowerCase();
+  const isPendingNew = userEmail && localStorage.getItem('pending_assessment_email') === userEmail;
+  const alreadyDone = (userEmail && localStorage.getItem('assessment_completed_' + userEmail) === 'true')
+    || (localStorage.getItem('selected_career') && localStorage.getItem('career_recommendations') && !isPendingNew);
+  if (alreadyDone && urlParams.get('retake') !== '1') {
+    window.location.replace('dashboard.html');
+    return;
+  }
   // ── End Auth Guard ────────────────────────────────────────────────────────
 
   animateHeroText();
@@ -2177,6 +2186,9 @@ async function submitQuestionnaire(){
         else if (lower.includes('mobile') || lower.includes('android') || lower.includes('ios') || lower.includes('flutter')) pathKey = 'mobile';
         localStorage.setItem('selected_career', pathKey);
         localStorage.setItem('selected_career_name', topDomain);
+        const curEmail = ((JSON.parse(localStorage.getItem('user_data') || '{}').email) || '').toLowerCase();
+        if (curEmail) localStorage.setItem('assessment_completed_' + curEmail, 'true');
+        localStorage.removeItem('pending_assessment_email');
         const sid = localStorage.getItem('user_id') || (JSON.parse(localStorage.getItem('user_data') || '{}').email) || '';
         if (sid) {
           fetch(`${BASE}/api/v1/dashboard/switch-track`, {

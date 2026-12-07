@@ -334,9 +334,11 @@ async function goToDashboard(e) {
         }
     } catch(err) {}
 
-    // New user must log in after creating their account
+    // New user must log in after creating their account, then see landing page -> assessment
     try {
         localStorage.removeItem('jwt_token');
+        localStorage.setItem('pending_assessment_email', email.toLowerCase());
+        localStorage.removeItem('assessment_completed_' + email.toLowerCase());
         if (typeof UserManager !== 'undefined') {
             UserManager.save(userObj);
         } else {

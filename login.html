@@ -400,8 +400,13 @@ async function goToDashboard(e) {
             localStorage.setItem('selected_career', userObj.careerTrack);
         }
 
-        // Flow: login -> ML model -> option between adaptive test and student dashboard
-        window.location.replace('index.html');
+        // New users (just registered / pending assessment) -> landing page ('Your Journey') -> assessment
+        // Existing users -> directly to dashboard
+        const params = new URLSearchParams(window.location.search);
+        const normEmail = (email || '').toLowerCase();
+        const isNewUser = params.get('registered') === '1'
+            || (normEmail && localStorage.getItem('pending_assessment_email') === normEmail);
+        window.location.replace(isNewUser ? 'index.html' : 'dashboard.html');
         return false;
     } catch(err) {
         console.error('Login error:', err);
@@ -565,7 +570,7 @@ async function handleResetPassword(e) {
 
         setTimeout(() => {
             closeForgotModal();
-            window.location.replace('index.html');
+            window.location.replace('dashboard.html');
         }, 1400);
 
     } catch(err) {
@@ -672,11 +677,13 @@ async function confirmGoogleOneTapLogin(email = '', name = '') {
         }
 
         closeGoogleOneTapModal();
-        window.location.replace('index.html');
+        const normGoogleEmail = (targetEmail || '').toLowerCase();
+        const isNewGoogleUser = normGoogleEmail && localStorage.getItem('pending_assessment_email') === normGoogleEmail;
+        window.location.replace(isNewGoogleUser ? 'index.html' : 'dashboard.html');
     } catch(e) {
         console.error('Google One-Tap error:', e);
         closeGoogleOneTapModal();
-        window.location.replace('index.html');
+        window.location.replace('dashboard.html');
     }
 }
 
